@@ -1,8 +1,8 @@
 export const cameras = [
-  { id: 'CAM-01', label: 'Layer house', replay: 'layer-house.webm', location: 'House A', position: '0% 0%' },
-  { id: 'CAM-02', label: 'Hatchery', replay: 'hatchery.webm', location: 'Incubator room', position: '100% 0%' },
-  { id: 'CAM-03', label: 'Dispatch bay', replay: 'dispatch-bay.webm', location: 'Loading dock', position: '0% 100%' },
-  { id: 'CAM-04', label: 'Feed store', replay: 'feed-store.webm', location: 'Supply warehouse', position: '100% 100%' },
+  { id: 'CAM-01', label: 'Layer house', location: 'House A', position: '0% 0%' },
+  { id: 'CAM-02', label: 'Hatchery', location: 'Incubator room', position: '100% 0%' },
+  { id: 'CAM-03', label: 'Dispatch bay', location: 'Loading dock', position: '0% 100%' },
+  { id: 'CAM-04', label: 'Feed store', location: 'Supply warehouse', position: '100% 100%' },
 ] as const
 
 type Camera = typeof cameras[number]

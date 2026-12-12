@@ -17,7 +17,7 @@ function readViews(): SavedView[] {
   } catch { return [] }
 }
 
-export function SavedViews({ current, onApply }: { current: View; onApply: (view: View) => void }) {
+export function SavedViews({ current, onApply, houseName, speciesName }: { current: View; onApply: (view: View) => void; houseName: (id: string) => string; speciesName: (id: string) => string }) {
   const [open, setOpen] = useState(false)
   const [views, setViews] = useState(readViews)
   const [name, setName] = useState('')
@@ -56,14 +56,14 @@ export function SavedViews({ current, onApply }: { current: View; onApply: (view
       <DialogDescription>Save the current page and filters for quick access.</DialogDescription>
       <form className="view-form" onSubmit={save}>
         <label htmlFor="view-name">View name</label>
-        <div className="view-form-controls"><Input id="view-name" autoComplete="off" value={name} maxLength={48} onChange={event => setName(event.target.value)} placeholder={current.house + ', ' + rangeLabel(current.days).toLowerCase()} /><Button type="submit" className="new-button">Save view</Button></div>
-        <p>{current.page} / {current.house} / {rangeLabel(current.days)}{current.species && current.species !== 'All species' ? ' / ' + current.species : ''}</p>
+        <div className="view-form-controls"><Input id="view-name" autoComplete="off" value={name} maxLength={48} onChange={event => setName(event.target.value)} placeholder={houseName(current.house) + ', ' + rangeLabel(current.days).toLowerCase()} /><Button type="submit" className="new-button">Save view</Button></div>
+        <p>{current.page} / {houseName(current.house)} / {rangeLabel(current.days)}{current.species && current.species !== 'All species' ? ' / ' + speciesName(current.species) : ''}</p>
       </form>
       {error && <p className="entry-error" role="alert">{error}</p>}
       <div className="saved-view-list">
         {views.length === 0 && <p className="search-empty">Your saved views will appear here.</p>}
         {views.map(view => <div className="saved-view-row" key={view.name}>
-          <button className="saved-view-link" onClick={() => { onApply(view); setOpen(false) }}><strong>{view.name}</strong><span>{view.page} / {view.house} / {rangeLabel(view.days)}{view.species && view.species !== 'All species' ? ' / ' + view.species : ''}</span></button>
+          <button className="saved-view-link" onClick={() => { onApply(view); setOpen(false) }}><strong>{view.name}</strong><span>{view.page} / {houseName(view.house)} / {rangeLabel(view.days)}{view.species && view.species !== 'All species' ? ' / ' + speciesName(view.species) : ''}</span></button>
           <Button variant="ghost" size="icon-sm" aria-label={'Delete ' + view.name} onClick={() => persist(views.filter(item => item.name !== view.name))}><TrashIcon /></Button>
         </div>)}
       </div>

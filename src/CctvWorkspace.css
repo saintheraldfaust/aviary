@@ -123,3 +123,16 @@
 .realtime-events > :is(button, span) { font: 11px var(--mono); color: var(--muted-ink); }
 .realtime-events > button { color: var(--blue-accent); }
 .realtime-events > button:hover { text-decoration: underline; }
+.cctv-channel-video { min-height: 0; width: 100%; max-width: none; background: var(--media-bg); }
+.cctv-channel-video video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; }
+.cctv-no-source { display: grid; place-content: center; justify-items: center; gap: 7px; min-height: 215px; padding: 15px; text-align: center; background: var(--media-bg); color: var(--media-text); }
+.cctv-no-source svg { width: 25px; height: 25px; }
+.cctv-no-source span { color: #c4d2c8; font-size: 13px; }
+.channel-row { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 45px; padding: 5px; text-align: left; border-top: 1px solid var(--soft-line); }
+.channel-row:hover, .channel-row[aria-pressed="true"] { background: var(--accent); }
+.channel-row svg { flex: 0 0 15px; height: 15px; color: var(--green-accent); }
+.channel-row strong, .channel-row small { display: block; }
+.channel-row small { font-size: 12px; color: var(--muted-ink); }
+.channel-actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.cctv-attribution { padding-inline: 10px; display: block; }
+.cctv-attribution a { color: var(--blue-accent); text-decoration: underline; }

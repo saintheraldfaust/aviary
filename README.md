@@ -1,10 +1,10 @@
 # Aviary Telemetry
 
-A research prototype that links poultry farm footage to operational records for oversight and accountability.
+A research prototype for bringing camera feeds, sensor readings, and operational records together for oversight and accountability.
 
-![CCTV review workspace showing moving sample footage, real-time motion screening, and evidence review](screenshots/cctv-review.png)
+![CCTV review workspace showing real reference footage, camera channels, and real-time motion screening](screenshots/cctv-review.png)
 
-The local build screens frames as the sample clips, an imported recording, or a local camera plays. It highlights regions where motion is detected and logs the intervals. The bundled clips are synthetic. Archive labels, record links, and query answers use sample data. See the [ongoing research notes](RESEARCH.md) for the proposed reconciliation method and evaluation.
+Configure sources in **Workspace settings**. The prototype includes local motion screening, a sensor registry with manual readings, and a separate sample investigation. See the [research notes](RESEARCH.md) and [footage attribution](public/cctv/ATTRIBUTION.md).
 
 ## Run locally
 
@@ -13,4 +13,4 @@ npm ci
 npm run desktop
 ```
 
-Open **CCTV intelligence** to watch motion screening on the sample replay. Select **Import recording** to screen a file during playback or **Use local camera** to screen a device camera.
+Open **CCTV intelligence** to screen the reference recording, a configured channel, or a device camera.

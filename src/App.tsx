@@ -14,13 +14,16 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { activity, batches, dailyRecords, dateRanges, dayLabel, exceptions, money, number, snapshot, speciesOptions, type Activity, type Collection } from './farm'
+import { activity, dailyRecords, dateRanges, dayLabel, eggsForBatch, exceptions, money, number, snapshot, type Activity, type Collection } from './farm'
 import { Sidebar } from './Sidebar'
 import { QuickSearch, type SearchItem } from './QuickSearch'
 import { RecordInspector, type RecordSelection } from './RecordInspector'
 import { SavedViews, type View } from './SavedViews'
 import { CctvWorkspace } from './CctvWorkspace'
 import { Hatchery, ProductCatalog } from './FarmExtensions'
+import { WorkspaceSettings } from './WorkspaceSettings'
+import { SensorWorkspace } from './SensorWorkspace'
+import { labelOf, projectBatches, readWorkspace, workspaceKey, type Workspace } from './workspace'
 import './App.css'
 
 const currentUser = 'Saint Herald'
@@ -54,6 +57,8 @@ function PanelTitle({ title, subtitle, action }: { title: string; subtitle?: str
 }
 
 function App() {
+  const [workspace, setWorkspace] = useState(readWorkspace)
+  const [settingsSection, setSettingsSection] = useState<keyof Workspace>()
   const [darkMode, setDarkMode] = useState(() => document.documentElement.classList.contains('dark'))
   const [page, setPage] = useState('Overview')
   const [house, setHouse] = useState('All houses')
@@ -68,27 +73,36 @@ function App() {
   const searchTrigger = useRef<HTMLButtonElement>(null)
   const recordTrigger = useRef<HTMLElement | null>(null)
   const [collections, setCollections] = useState(readCollections)
-  const [entryHouse, setEntryHouse] = useState('House A')
+  const [entryFlock, setEntryFlock] = useState('')
   const [notice, setNotice] = useState('')
   const [entryError, setEntryError] = useState('')
-  const speciesBatches = batches.filter(batch => species === 'All species' || batch.species === species)
-  const visibleBatches = speciesBatches.filter(batch => house === 'All houses' || batch.house === house)
-  const visibleExceptions = exceptions.filter(item => visibleBatches.some(batch => batch.house === item.house))
+  const batches = projectBatches(workspace)
+  const houseName = (id: string) => labelOf(workspace.houses, id)
+  const speciesName = (id: string) => labelOf(workspace.species, id)
+  const selectedSpecies = workspace.species.some(item => item.id === species && !item.archived) ? species : 'All species'
+  const speciesBatches = batches.filter(batch => !batch.archived && (selectedSpecies === 'All species' || batch.speciesId === selectedSpecies))
+  const houseOptions = workspace.houses.filter(item => !item.archived &&
+    (selectedSpecies === 'All species' || speciesBatches.some(batch => batch.houseId === item.id)))
+  const selectedHouse = houseOptions.some(item => item.id === house) ? house : 'All houses'
+  const visibleBatches = speciesBatches.filter(batch => selectedHouse === 'All houses' || batch.houseId === selectedHouse)
+  const inView = (id: string) => (selectedHouse === 'All houses' || id === selectedHouse) &&
+    (selectedSpecies === 'All species' || speciesBatches.some(batch => batch.houseId === id))
+  const visibleExceptions = exceptions.filter(item => inView(item.house)).map(item => ({ ...item, house: houseName(item.house) }))
   const lowStock = visibleBatches.filter(batch => batch.feed < batch.reorderPoint).length
-  const records = dailyRecords(house, days, collections, 0, species)
-  const previous = dailyRecords(house, days, collections, days, species)
+  const records = dailyRecords(batches, selectedHouse, days, collections, 0, selectedSpecies)
+  const previous = dailyRecords(batches, selectedHouse, days, collections, days, selectedSpecies)
   const latest = records[records.length - 1]
   const dateRange = days === 1 ? dayLabel(latest.date) : dayLabel(records[0].date) + ' – ' + dayLabel(latest.date)
   const total = (key: 'actual' | 'revenue' | 'mortality' | 'expenses') => records.reduce((sum, row) => sum + row[key], 0)
   const change = (key: 'actual' | 'revenue') => {
     const prior = previous.reduce((sum, row) => sum + row[key], 0)
-    return ((total(key) / prior - 1) * 100).toFixed(1) + '%'
+    return prior > 0 ? ((total(key) / prior - 1) * 100).toFixed(1) + '%' : ''
   }
   const allEntries: Activity[] = [...collections.map(entry => ({
     id: entry.id, house: entry.house, time: entry.time, type: 'egg' as const,
     title: number(entry.count) + ' eggs recorded', staff: entry.staff ?? 'Amina Bello',
   })), ...activity]
-  const entries = allEntries.filter(item => visibleBatches.some(batch => batch.house === item.house))
+  const entries = allEntries.filter(item => inView(item.house)).map(item => ({ ...item, house: houseName(item.house) }))
 
   useEffect(() => {
     function handleAppShortcut(event: KeyboardEvent) {
@@ -136,7 +150,7 @@ function App() {
 
   function changeSpecies(next: string) {
     setSpecies(next)
-    if (next !== 'All species' && !batches.some(batch => batch.house === house && batch.species === next)) setHouse('All houses')
+    if (next !== 'All species' && !batches.some(batch => !batch.archived && batch.houseId === house && batch.speciesId === next)) setHouse('All houses')
   }
 
   function applyView(view: View) {
@@ -148,21 +162,21 @@ function App() {
   }
 
   const searchItems: SearchItem[] = [
-    ...batches.map(item => ({
-      id: item.house, title: item.house, detail: item.id + ' / ' + item.species + ' / ' + item.breed, category: 'House',
-      open: () => { setSpecies('All species'); setHouse(item.house); closeSearch(); goTo('Flock & houses') },
+    ...workspace.houses.filter(item => !item.archived).map(item => ({
+      id: item.id, title: item.name, detail: 'Workspace house', category: 'House',
+      open: () => { setSpecies('All species'); setHouse(item.id); closeSearch(); goTo('Flock & houses') },
     })),
     ...batches.map(item => ({
-      id: item.id, title: item.id, detail: item.house + ' / ' + item.species + ' / ' + item.breed, category: 'Batch',
+      id: item.id, title: item.name, detail: item.house + ' / ' + item.species + ' / ' + item.breed, category: 'Batch',
       open: () => openSearchRecord({ kind: 'batch', item }),
     })),
     ...exceptions.map(item => ({
-      id: item.id, title: item.title, detail: item.id + ' / ' + item.house, category: 'Exception',
-      open: () => openSearchRecord({ kind: 'exception', item }),
+      id: item.id, title: item.title, detail: item.id + ' / ' + houseName(item.house), category: 'Exception',
+      open: () => openSearchRecord({ kind: 'exception', item: { ...item, house: houseName(item.house) } }),
     })),
     ...allEntries.map(item => ({
-      id: item.id, title: item.title, detail: item.id + ' / ' + item.house + ' / ' + item.staff, category: 'Transaction',
-      open: () => openSearchRecord({ kind: 'activity', item }),
+      id: item.id, title: item.title, detail: item.id + ' / ' + houseName(item.house) + ' / ' + item.staff, category: 'Transaction',
+      open: () => openSearchRecord({ kind: 'activity', item: { ...item, house: houseName(item.house) } }),
     })),
   ]
 
@@ -175,27 +189,40 @@ function App() {
 
   function openEntry() {
     setEntryError('')
-    setEntryHouse(house === 'All houses' ? (speciesBatches[0]?.house ?? 'House A') : house)
+    setEntryFlock(visibleBatches[0]?.id ?? '')
     setEntryOpen(true)
   }
 
   function saveCollection(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const count = Number(new FormData(event.currentTarget).get('count'))
-    if (!Number.isInteger(count) || count < 1 || count > 10000) return
+    const flock = speciesBatches.find(item => item.id === entryFlock)
+    if (!flock || !Number.isInteger(count) || count < 1 || count > 10000) return
     const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit' }).format(new Date())
     const id = 'EGG-' + (3063 + collections.length)
-    const updated = [{ id, house: entryHouse, date: snapshot, count, time, staff: currentUser }, ...collections]
+    const updated = [{ id, house: flock.houseId, flockId: flock.id, date: snapshot, count, time, staff: currentUser }, ...collections]
     try { localStorage.setItem(storageKey, JSON.stringify(updated)) } catch {
       setEntryError('This device could not save the entry. Check available storage and try again.')
       return
     }
     setCollections(updated)
     setEntryOpen(false)
-    setNotice(id + ' · ' + number(count) + ' eggs recorded in ' + entryHouse)
+    setNotice(id + ' · ' + number(count) + ' eggs recorded in ' + flock.house)
+  }
+
+  function saveWorkspace(data: Workspace) {
+    localStorage.setItem(workspaceKey, JSON.stringify(data))
+    setWorkspace(data)
+    setRecord(null)
+  }
+
+  function openSettings(section: keyof Workspace) {
+    goTo('Workspace settings')
+    setSettingsSection(section)
   }
 
   function goTo(destination: string) {
+    setSettingsSection(undefined)
     setPage(destination)
     setHighlightedHatch(undefined)
     window.scrollTo({ top: 0 })
@@ -209,18 +236,20 @@ function App() {
       return
     }
     const entry = allEntries.find(item => item.id === reference)
-    if (entry) showRecord({ kind: 'activity', item: entry })
+    if (entry) showRecord({ kind: 'activity', item: { ...entry, house: houseName(entry.house) } })
   }
 
   function batchTable() {
     return <Card className="panel batch-panel">
-      <PanelTitle title="Active flock batches" action={page === 'Overview' && <Button variant="ghost" className="link-button" onClick={() => goTo('Flock & houses')}>View flock <ArrowRight /></Button>} />
+      <PanelTitle title="Active flock batches" action={page === 'Overview' ?
+        <Button variant="ghost" className="link-button" onClick={() => goTo('Flock & houses')}>View flock <ArrowRight /></Button> :
+        page === 'Flock & houses' && <Button variant="ghost" className="link-button" onClick={() => openSettings('flocks')}>Manage flocks <ArrowRight /></Button>} />
       <Table>
         <TableHeader><TableRow><TableHead>Batch / species and breed</TableHead><TableHead>House</TableHead><TableHead className="num">Live birds</TableHead><TableHead className="num">Age</TableHead><TableHead className="num">Eggs today</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
         <TableBody>{visibleBatches.map(batch => <TableRow key={batch.id} data-inspected={record?.item.id === batch.id || undefined}>
-          <TableCell><button className="table-link" onClick={() => showRecord({ kind: 'batch', item: batch })}>{batch.id}</button><span className="table-secondary">{batch.species} / {batch.breed}</span></TableCell>
+          <TableCell><button className="table-link" onClick={() => showRecord({ kind: 'batch', item: batch })}>{batch.name}</button><span className="table-secondary">{batch.species} / {batch.breed}</span></TableCell>
           <TableCell>{batch.house}</TableCell><TableCell className="num strong">{number(batch.birds)}</TableCell>
-          <TableCell className="num">{batch.age} wk</TableCell><TableCell className="num strong">{number(dailyRecords(batch.house, 1, collections)[0].actual)}</TableCell>
+          <TableCell className="num">{batch.age} wk</TableCell><TableCell className="num strong">{number(eggsForBatch(batch, collections))}</TableCell>
           <TableCell><Status tone={batch.status === 'Watch' ? 'amber' : 'green'}>{batch.status}</Status></TableCell>
         </TableRow>)}</TableBody>
       </Table>
@@ -233,7 +262,7 @@ function App() {
       <div className="exception-list">{visibleExceptions.length ? visibleExceptions.map(item => <button key={item.id} className="exception" data-inspected={record?.item.id === item.id || undefined} onClick={() => showRecord({ kind: 'exception', item })}>
         <span className="exception-copy"><strong>{item.title}</strong><span>{item.house} / {item.detail}</span></span>
         <span className={'severity ' + (item.severity === 'Critical' ? 'red' : 'amber')}>{item.severity}</span>
-      </button>) : <p className="empty"><CircleCheck /> No open exceptions for {house}.</p>}</div>
+      </button>) : <p className="empty"><CircleCheck /> No open exceptions for the current filters.</p>}</div>
       {page !== 'Reconciliation' && <button className="watch-footer" onClick={() => goTo('Reconciliation')}>Open reconciliation <ArrowRight /></button>}
     </Card>
   }
@@ -247,7 +276,7 @@ function App() {
           <span className="activity-copy"><strong>{item.title}</strong><span>{item.staff} · {item.house}</span></span>
           <span className="activity-reference">{item.id}</span>
         </button>
-      }) : <p className="empty">No activity for {house}.</p>}</div>
+      }) : <p className="empty">No activity for the current filters.</p>}</div>
     </Card>
   }
 
@@ -297,22 +326,22 @@ function App() {
   }
 
   function houseOutput() {
-    const outputs = visibleBatches.map(batch => {
-      const actual = dailyRecords(batch.house, 1, collections)[0].actual
-      return { batch, actual, attainment: actual / batch.target }
+    const outputs = houseOptions.filter(item => selectedHouse === 'All houses' || item.id === selectedHouse).map(item => {
+      const { actual, target } = dailyRecords(batches, item.id, 1, collections, 0, selectedSpecies)[0]
+      return { item, actual, target, attainment: target > 0 ? actual / target : 0 }
     })
     const scale = Math.max(1.15, ...outputs.map(row => row.attainment))
     return <Card className="panel house-panel">
       <PanelTitle title="House output" action={<span className="panel-date">{dayLabel(snapshot)}</span>} />
       <div className="house-columns"><span>House / eggs collected</span><span>Of target</span></div>
-      <div className="house-list">{outputs.map(({ batch, actual, attainment }) => (
-        <button className="house-row" key={batch.id} data-inspected={record?.item.id === batch.id || undefined} onClick={() => showRecord({ kind: 'batch', item: batch })}>
-          <span className="house-label"><strong>{batch.house}</strong><span>{number(actual)} of {number(batch.target)}</span></span>
+      <div className="house-list">{outputs.map(({ item, actual, target, attainment }) => (
+        <button className="house-row" key={item.id} onClick={() => { setHouse(item.id); goTo('Flock & houses') }}>
+          <span className="house-label"><strong>{item.name}</strong><span>{target ? number(actual) + ' of ' + number(target) : number(actual) + ' / no target'}</span></span>
           <span className="bar-track" aria-hidden="true">
             <span className={attainment >= 1 ? 'met' : ''} style={{ width: attainment / scale * 100 + '%' }} />
             <i style={{ left: 100 / scale + '%' }} />
           </span>
-          <span className={attainment >= 1 ? 'house-ratio positive' : 'house-ratio'}>{Math.round(attainment * 100)}%</span>
+          <span className={attainment >= 1 ? 'house-ratio positive' : 'house-ratio'}>{target ? Math.round(attainment * 100) + '%' : '—'}</span>
         </button>
       ))}</div>
     </Card>
@@ -320,7 +349,7 @@ function App() {
 
   const kpis = [
     { title: 'Eggs collected', value: number(total('actual')), unit: '', detail: 'vs prior period', trend: change('actual') },
-    { title: 'Active birds', value: number(visibleBatches.reduce((sum, batch) => sum + batch.birds, 0)), unit: '', detail: visibleBatches.length + (visibleBatches.length === 1 ? ' active house' : ' active houses'), trend: '' },
+    { title: 'Active birds', value: number(visibleBatches.reduce((sum, batch) => sum + batch.birds, 0)), unit: '', detail: visibleBatches.length + (visibleBatches.length === 1 ? ' active flock' : ' active flocks'), trend: '' },
     { title: 'Mortality', value: number(total('mortality')), unit: 'birds', detail: number(latest.mortality) + ' today', trend: '' },
     { title: 'Feed on hand', value: number(visibleBatches.reduce((sum, batch) => sum + batch.feed, 0)), unit: 'kg', detail: lowStock ? lowStock + (lowStock === 1 ? ' house below reorder' : ' houses below reorder') : 'Above reorder point', trend: '' },
     { title: 'Sales revenue', value: money(total('revenue')), unit: '', detail: 'vs prior period', trend: change('revenue') },
@@ -344,16 +373,18 @@ function App() {
         </div>
       </header>
       <main>
-        {page === 'CCTV intelligence' ? <CctvWorkspace onOpenRecord={openCctvRecord} /> :
-          page === 'Hatchery' ? <Hatchery highlighted={highlightedHatch} /> : <>
-        <div className="page-heading"><h1>{page === 'Overview' ? 'Operations overview' : page}</h1><Button className="new-button" onClick={openEntry}><Plus /> Record collection</Button></div>
+        {page === 'Workspace settings' ? <WorkspaceSettings data={workspace} onSave={saveWorkspace} initialSection={settingsSection} /> :
+          page === 'Sensor telemetry' ? <SensorWorkspace data={workspace} onSettings={() => openSettings('sensors')} /> :
+          page === 'CCTV intelligence' ? <CctvWorkspace workspace={workspace} onOpenRecord={openCctvRecord} onSettings={() => openSettings('channels')} /> :
+          page === 'Hatchery' ? <Hatchery workspace={workspace} highlighted={highlightedHatch} /> : <>
+        <div className="page-heading"><h1>{page === 'Overview' ? 'Operations overview' : page}</h1><Button className="new-button" disabled={!visibleBatches.length} onClick={openEntry}><Plus /> Record collection</Button></div>
         <div className="filters">
           <Select value={String(days)} onValueChange={value => setDays(Number(value))}><SelectTrigger aria-label="Date range" className="filter"><CalendarDays /><SelectValue /></SelectTrigger><SelectContent>{dateRanges.map(range => <SelectItem key={range.days} value={String(range.days)}>{range.label}</SelectItem>)}</SelectContent></Select>
-          <Select value={house} onValueChange={setHouse}><SelectTrigger aria-label="Poultry house" className="filter"><Warehouse /><SelectValue /></SelectTrigger><SelectContent><SelectItem value="All houses">All houses</SelectItem>{speciesBatches.map(batch => <SelectItem key={batch.house} value={batch.house}>{batch.house}</SelectItem>)}</SelectContent></Select>
-          <Select value={species} onValueChange={changeSpecies}><SelectTrigger aria-label="Bird species" className="filter"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="All species">All species</SelectItem>{speciesOptions.map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select>
+          <Select value={selectedHouse} onValueChange={setHouse}><SelectTrigger aria-label="Poultry house" className="filter"><Warehouse /><SelectValue /></SelectTrigger><SelectContent><SelectItem value="All houses">All houses</SelectItem>{houseOptions.map(item => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent></Select>
+          <Select value={selectedSpecies} onValueChange={changeSpecies}><SelectTrigger aria-label="Bird species" className="filter"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="All species">All species</SelectItem>{workspace.species.filter(item => !item.archived).map(item => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent></Select>
           <span className="date-caption">{dateRange} 2026</span>
           <div className="filter-tools">
-            <SavedViews current={{ page, house, days, chart, species }} onApply={applyView} />
+            <SavedViews current={{ page, house: selectedHouse, days, chart, species: selectedSpecies }} onApply={applyView} houseName={houseName} speciesName={speciesName} />
             <Select value={density} onValueChange={setLedgerDensity}>
               <SelectTrigger aria-label="Ledger density" className="filter density-control"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="compact">Compact</SelectItem><SelectItem value="comfortable">Comfortable</SelectItem></SelectContent>
@@ -372,18 +403,18 @@ function App() {
         {page === 'Flock & houses' && <div className="dashboard-grid">{batchTable()}{houseOutput()}</div>}
         {page === 'Egg production' && <div className="dashboard-grid">{trends(false)}{houseOutput()}{batchTable()}</div>}
         {page === 'Feed & inventory' && <div className="dashboard-grid">
-          <Card className="panel"><PanelTitle title="Feed stock by house" subtitle="Recorded balances and reorder thresholds" />
-            <Table><TableHeader><TableRow><TableHead>House</TableHead><TableHead>Feed on hand</TableHead><TableHead>Reorder point</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
-              <TableBody>{visibleBatches.map(batch => <TableRow key={batch.id}><TableCell>{batch.house}</TableCell><TableCell>{number(batch.feed)} kg</TableCell><TableCell>{number(batch.reorderPoint)} kg</TableCell><TableCell><Status tone={batch.feed < batch.reorderPoint ? 'amber' : 'green'}>{batch.feed < batch.reorderPoint ? 'Low stock' : 'In stock'}</Status></TableCell></TableRow>)}</TableBody>
+          <Card className="panel"><PanelTitle title="Feed stock by flock" subtitle="Recorded balances and reorder thresholds" />
+            <Table><TableHeader><TableRow><TableHead>House / flock</TableHead><TableHead>Feed on hand</TableHead><TableHead>Reorder point</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+              <TableBody>{visibleBatches.map(batch => <TableRow key={batch.id}><TableCell>{batch.house}<span className="table-secondary">{batch.name}</span></TableCell><TableCell>{number(batch.feed)} kg</TableCell><TableCell>{number(batch.reorderPoint)} kg</TableCell><TableCell><Status tone={batch.feed < batch.reorderPoint ? 'amber' : 'green'}>{batch.feed < batch.reorderPoint ? 'Low stock' : 'In stock'}</Status></TableCell></TableRow>)}</TableBody>
             </Table></Card>{exceptionPanel()}</div>}
         {page === 'Flock health' && <div className="dashboard-grid"><Card className="panel"><PanelTitle title="Mortality by house" subtitle="Recorded deaths during selected period" />
           <Table><TableHeader><TableRow><TableHead>House</TableHead><TableHead>Batch</TableHead><TableHead>Period mortality</TableHead><TableHead>Today</TableHead></TableRow></TableHeader>
-            <TableBody>{visibleBatches.map(batch => { const rows = dailyRecords(batch.house, days, collections); return <TableRow key={batch.id}><TableCell>{batch.house}</TableCell><TableCell><button className="table-link" onClick={() => showRecord({ kind: 'batch', item: batch })}>{batch.id}</button></TableCell><TableCell>{rows.reduce((sum, row) => sum + row.mortality, 0)} birds</TableCell><TableCell>{rows[rows.length - 1].mortality} birds</TableCell></TableRow> })}</TableBody>
+            <TableBody>{visibleBatches.map(batch => { const rows = dailyRecords([batch], batch.houseId, days, collections); return <TableRow key={batch.id}><TableCell>{batch.house}</TableCell><TableCell><button className="table-link" onClick={() => showRecord({ kind: 'batch', item: batch })}>{batch.name}</button></TableCell><TableCell>{rows.reduce((sum, row) => sum + row.mortality, 0)} birds</TableCell><TableCell>{rows[rows.length - 1].mortality} birds</TableCell></TableRow> })}</TableBody>
           </Table></Card>{exceptionPanel()}</div>}
         {page === 'Finance' && <div className="dashboard-grid">{trends(true)}<Card className="panel"><PanelTitle title="Operating summary" subtitle="Selected period" /><dl className="summary-list"><div><dt>Sales revenue</dt><dd>{money(total('revenue'))}</dd></div><div><dt>Operating expenses</dt><dd>{money(total('expenses'))}</dd></div><div><dt>Operating balance</dt><dd>{money(total('revenue') - total('expenses'))}</dd></div></dl></Card></div>}
         {page === 'Reconciliation' && <div className="single-panel">{exceptionPanel()}</div>}
         {page === 'Staff activity' && <div className="single-panel">{activityPanel(true)}</div>}
-        {page === 'Sales & dispatch' && <div className="dashboard-grid">{trends(true)}<Card className="panel"><PanelTitle title="Dispatch log" subtitle={'Recorded activity · ' + dayLabel(snapshot)} /><div className="activity-list">{entries.some(item => item.type === 'sale') ? entries.filter(item => item.type === 'sale').map(item => <button key={item.id} className="activity-row" data-inspected={record?.item.id === item.id || undefined} onClick={() => showRecord({ kind: 'activity', item })}><span className="activity-icon sale"><ShoppingCart /></span><span className="activity-copy"><strong>{item.title}</strong><span>{item.id} · {item.house}</span></span><time>{item.time}</time></button>) : <p className="empty">No dispatch records for {house}.</p>}</div></Card><ProductCatalog /></div>}
+        {page === 'Sales & dispatch' && <div className="dashboard-grid">{trends(true)}<Card className="panel"><PanelTitle title="Dispatch log" subtitle={'Recorded activity · ' + dayLabel(snapshot)} /><div className="activity-list">{entries.some(item => item.type === 'sale') ? entries.filter(item => item.type === 'sale').map(item => <button key={item.id} className="activity-row" data-inspected={record?.item.id === item.id || undefined} onClick={() => showRecord({ kind: 'activity', item })}><span className="activity-icon sale"><ShoppingCart /></span><span className="activity-copy"><strong>{item.title}</strong><span>{item.id} · {item.house}</span></span><time>{item.time}</time></button>) : <p className="empty">No dispatch records for the current filters.</p>}</div></Card><ProductCatalog workspace={workspace} /></div>}
         </>}
         <footer className="main-footer">All times West Africa Time (WAT)</footer>
       </main>
@@ -394,7 +425,7 @@ function App() {
       <DialogContent className="detail-dialog">
         <DialogHeader><DialogTitle>Record egg collection</DialogTitle><DialogDescription>Demo entry for {dayLabel(snapshot)} 2026. Saved on this device.</DialogDescription></DialogHeader>
         <form onSubmit={saveCollection}>
-          <label htmlFor="entry-house">Poultry house</label><Select value={entryHouse} onValueChange={setEntryHouse}><SelectTrigger id="entry-house"><SelectValue /></SelectTrigger><SelectContent>{speciesBatches.map(batch => <SelectItem key={batch.house} value={batch.house}>{batch.house}</SelectItem>)}</SelectContent></Select>
+          <label htmlFor="entry-flock">Flock</label><Select value={entryFlock} onValueChange={setEntryFlock}><SelectTrigger id="entry-flock"><SelectValue /></SelectTrigger><SelectContent>{speciesBatches.map(batch => <SelectItem key={batch.id} value={batch.id}>{batch.name} / {batch.house}</SelectItem>)}</SelectContent></Select>
           <label htmlFor="egg-count">Eggs collected</label><Input id="egg-count" name="count" type="number" min="1" max="10000" required placeholder="Enter quantity" />
           {entryError && <p className="entry-error" role="alert">{entryError}</p>}<Button className="new-button" type="submit"><Plus /> Save collection</Button>
         </form>

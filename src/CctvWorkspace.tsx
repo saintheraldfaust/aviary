@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { ArrowRightIcon, CrosshairIcon, FilmStripIcon, PauseIcon, PlayIcon, UploadSimpleIcon, VideoCameraIcon, WarningCircleIcon } from '@phosphor-icons/react/ssr'
+import { ArrowRightIcon, CrosshairIcon, FilmStripIcon, PlayIcon, UploadSimpleIcon, VideoCameraIcon, WarningCircleIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cameras, cameraTime, detections, timelineLength } from './cctv'
 import { clipTime, liveThreshold, scanMotion, type MotionScan } from './motion'
 import { useLiveMotion } from './useLiveMotion'
+import { labelOf, loadRecording, referenceClip, referencePoster, type Workspace } from './workspace'
 import './CctvWorkspace.css'
 
 const sampleFrame = import.meta.env.BASE_URL + 'cctv/camera-contact-sheet.png'
@@ -28,10 +29,19 @@ function findEvidence(question: string) {
   return []
 }
 
-export function CctvWorkspace({ onOpenRecord }: { onOpenRecord: (reference: string) => void }) {
+export function CctvWorkspace({ workspace, onOpenRecord, onSettings }: {
+  workspace: Workspace; onOpenRecord: (reference: string) => void; onSettings: () => void
+}) {
+  const channels = workspace.channels.filter(item => !item.archived)
+  const [archiveOpen, setArchiveOpen] = useState(false)
+  const [channelId, setChannelId] = useState(() => channels.find(item => item.source !== 'none')?.id ?? channels[0]?.id ?? '')
+  const [recording, setRecording] = useState<{ id: string; url?: string; error?: string }>()
+  const channel = channels.find(item => item.id === channelId) ?? channels[0]
+  const recordingId = !archiveOpen && channel?.source === 'recording' ? channel.recordingId : ''
+  const channelUrl = channel?.source === 'reference' ? referenceClip : channel?.source === 'url' ? channel.url :
+    recordingId && recording?.id === recordingId ? recording.url : undefined
   const [cameraId, setCameraId] = useState<typeof cameras[number]['id']>('CAM-03')
   const [cursor, setCursor] = useState(detections[3].offset)
-  const [playing, setPlaying] = useState(false)
   const [archiveEvent, setArchiveEvent] = useState(detections[3].id)
   const [overlay, setOverlay] = useState(true)
   const [eventFilter, setEventFilter] = useState<'all' | 'review'>('all')
@@ -53,7 +63,10 @@ export function CctvWorkspace({ onOpenRecord }: { onOpenRecord: (reference: stri
   const picker = useRef<HTMLInputElement>(null)
   const camera = cameras.find(item => item.id === cameraId)!
   const active = detections.find(item => item.camera === cameraId && item.id === archiveEvent)
-  const sourceKey = imported?.url ?? cameraStream?.id ?? cameraId
+  const sourceKey = archiveOpen ? 'archive' : cameraStream?.id ?? imported?.url ?? ((channel?.id ?? 'no-channel') + '/' + (channelUrl ?? 'no-source'))
+  const hasPlayer = !archiveOpen && !!(cameraStream || imported || channelUrl)
+  const reference = !cameraStream && !imported && channel?.source === 'reference'
+  const recordingError = recordingId && recording?.id === recordingId ? recording.error : undefined
   const live = useLiveMotion(videoPlayer, sourceKey)
   const visibleEvents = detections.filter(item =>
     (eventFilter === 'all' || (!item.record && !reviewed.includes(item.id))) &&
@@ -62,23 +75,23 @@ export function CctvWorkspace({ onOpenRecord }: { onOpenRecord: (reference: stri
   const answer = asked ? findEvidence(asked) : []
   const reviewsOpen = detections.filter(item => !item.record && !reviewed.includes(item.id)).length
 
-  const atEnd = cursor >= timelineLength
-
   useEffect(() => {
-    if (!playing || atEnd) return
-    let last = performance.now()
-    const interval = window.setInterval(() => {
-      const now = performance.now()
-      const elapsed = (now - last) / 1000
-      last = now
-      setCursor(time => Math.min(time + elapsed, timelineLength))
-    }, 250)
-    return () => window.clearInterval(interval)
-  }, [playing, atEnd])
-
-  useEffect(() => {
-    if (atEnd && !imported && !cameraStream) videoPlayer.current?.pause()
-  }, [atEnd, imported, cameraStream])
+    if (!recordingId) return
+    let cancelled = false
+    let objectUrl: string | undefined
+    void loadRecording(recordingId).then(blob => {
+      if (cancelled) return
+      if (!blob) { setRecording({ id: recordingId, error: 'The saved recording is unavailable on this device.' }); return }
+      objectUrl = URL.createObjectURL(blob)
+      setRecording({ id: recordingId, url: objectUrl })
+    }).catch(() => {
+      if (!cancelled) setRecording({ id: recordingId, error: 'Unable to read the saved recording.' })
+    })
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [recordingId])
 
   useEffect(() => {
     if (!cameraStream) return
@@ -110,10 +123,7 @@ export function CctvWorkspace({ onOpenRecord }: { onOpenRecord: (reference: stri
     setCameraId(item.camera)
     setCursor(item.offset)
     setArchiveEvent(item.id)
-    if (item.camera === cameraId && videoPlayer.current) {
-      videoPlayer.current.currentTime = 0
-      void videoPlayer.current.play().catch(() => setPlaying(false))
-    }
+
   }
 
   function chooseCamera(id: typeof cameras[number]['id']) {
@@ -166,16 +176,27 @@ export function CctvWorkspace({ onOpenRecord }: { onOpenRecord: (reference: stri
     cameraRequest.current++
     setCameraPending(false)
     setCameraStream(null)
-    setPlaying(false)
+    setArchiveOpen(false)
     setImported({ name: file.name, url: URL.createObjectURL(file) })
   }
 
-  function openArchive() {
+  function returnToChannels() {
     cameraRequest.current++
     setCameraPending(false)
     setCameraStream(null)
     setImported(null)
+    setArchiveOpen(false)
     resetRecording()
+  }
+
+  function showSampleArchive() {
+    returnToChannels()
+    setArchiveOpen(true)
+  }
+
+  function selectChannel(id: string) {
+    returnToChannels()
+    setChannelId(id)
   }
 
   async function connectCamera() {
@@ -190,7 +211,7 @@ export function CctvWorkspace({ onOpenRecord }: { onOpenRecord: (reference: stri
       }
       resetRecording()
       setImported(null)
-      setPlaying(false)
+      setArchiveOpen(false)
       setCameraStream(stream)
     } catch {
       if (cameraRequest.current === request) setCameraError('Could not open a local camera. Check device access or import a recording.')
@@ -203,18 +224,6 @@ export function CctvWorkspace({ onOpenRecord }: { onOpenRecord: (reference: stri
     setCursor(offset)
     const near = detections.find(item => item.camera === cameraId && Math.abs(item.offset - offset) < 30)
     setArchiveEvent(near?.id ?? '')
-    const player = videoPlayer.current
-    if (player && Number.isFinite(player.duration) && player.duration > 0) player.currentTime = offset % player.duration
-  }
-
-  function togglePlayback() {
-    const player = videoPlayer.current
-    if (!player) return
-    if (!player.paused) player.pause()
-    else {
-      if (atEnd) { setCursor(0); setArchiveEvent(''); player.currentTime = 0 }
-      void player.play().catch(() => setVideoError('The sample replay could not start.'))
-    }
   }
 
   function motionPanel() {
@@ -260,50 +269,68 @@ export function CctvWorkspace({ onOpenRecord }: { onOpenRecord: (reference: stri
 
   return <div className="cctv">
     <div className="cctv-intro">
-      <div><h1>CCTV intelligence</h1><p>{cameraStream ? 'Live local camera' : imported ? 'Local recording playback' : 'Synthetic camera replay · 12 Dec 2026 · 08:00–10:00 WAT'}</p></div>
+      <div><h1>CCTV intelligence</h1><p>{archiveOpen ? 'Sample investigation · 12 Dec 2026 · 08:00–10:00 WAT' : 'Channel monitoring and local motion screening'}</p></div>
       <div className="cctv-actions">
-        {(imported || cameraStream) && <Button variant="outline" onClick={openArchive}>Sample archive</Button>}
-        {!cameraStream && <Button variant="outline" disabled={cameraPending} onClick={connectCamera}><VideoCameraIcon /> {cameraPending ? 'Connecting…' : 'Use local camera'}</Button>}
-        <Button className="new-button" onClick={() => picker.current?.click()}><UploadSimpleIcon /> Import recording</Button>
-        <input ref={picker} type="file" accept="video/mp4,video/webm,video/quicktime,video/ogg" aria-label="Choose local recording" className="sr-only" tabIndex={-1} onChange={importVideo} />
+        {archiveOpen ? <Button variant="outline" onClick={returnToChannels}>Channel monitor</Button> :
+          <Button variant="outline" onClick={showSampleArchive}>Sample investigation</Button>}
+        <Button variant="outline" onClick={onSettings}>Manage channels</Button>
       </div>
     </div>
-
-    {cameraError && <p className="cctv-error entry-error" role="alert">{cameraError}</p>}
-    {cameraStream ? <section className="cctv-import" aria-label="Live local camera">
-      <div className="cctv-strip"><VideoCameraIcon /><strong>DEVICE CAMERA</strong><span className="cctv-strip-end">Live feed</span></div>
-      <div className="cctv-video-shell">
-        <video key={cameraStream.id} ref={videoPlayer} playsInline muted aria-label="Local camera video" />
-        {liveBox()}
-      </div>
-      {videoError && <p className="entry-error" role="alert">{videoError}</p>}
-      {motionPanel()}
-      <Button variant="outline" onClick={openArchive}>Stop camera</Button>
-    </section> : imported ? <section className="cctv-import" aria-label="Local recording">
-      <div className="cctv-strip"><FilmStripIcon /><strong>{imported.name}</strong><span>Local file</span></div>
-      <div className="cctv-video-shell">
-        <video key={imported.url} ref={videoPlayer} controls autoPlay playsInline muted src={imported.url} onError={() => setVideoError('This recording could not be played. Try a supported MP4 or WebM file.')} />
-        {liveBox()}
-      </div>
-      {motionPanel()}
-      {videoError && <p className="entry-error" role="alert">{videoError}</p>}
-      <div className="motion-analysis">
-        <div className="panel-title"><h2>Motion screening</h2>
-          <Button variant="outline" className="view-button" disabled={!!videoError}
-            onClick={progress === null ? scanRecording : () => scanner.current?.abort()}>{progress === null ? 'Scan for motion' : 'Cancel scan'}</Button>
+    {!archiveOpen ? <>
+      <div className="cctv-grid cctv-stage">
+        <div className="cctv-primary">
+          <section className="cctv-monitor" aria-label="Channel player">
+            <div className="cctv-strip"><VideoCameraIcon /><strong>{cameraStream ? 'LOCAL CAMERA' : imported ? 'LOCAL RECORDING' : channel?.name ?? 'NO CHANNEL'}</strong>
+              <span className="cctv-strip-end">{reference ? 'Reference recording' : cameraStream ? 'Device feed' : imported?.name ?? 'Configured source'}</span>
+            </div>
+            {hasPlayer ? <div className="cctv-video-shell cctv-channel-video">
+              <video key={sourceKey} ref={videoPlayer} controls={!cameraStream} autoPlay playsInline muted
+                src={cameraStream ? undefined : imported?.url ?? channelUrl} loop={reference}
+                crossOrigin={!imported && !cameraStream && channel?.source === 'url' ? 'anonymous' : undefined}
+                poster={reference ? referencePoster : undefined} aria-label="Channel video"
+                onError={() => setVideoError(channel?.source === 'url' && !imported ? 'This URL could not be loaded. Use a browser-playable video source that allows cross-origin access.' : 'This recording could not be played. Try a supported MP4 or WebM file.')} />
+              {liveBox()}
+            </div> : <div className="cctv-no-source">
+              <VideoCameraIcon /><strong>{recordingId && !recordingError ? 'Loading recording' : 'No video playing'}</strong>
+              <span>{channel?.source === 'device' ? 'Start your local camera to view this channel.' : 'Assign a source in workspace settings or import a recording.'}</span>
+            </div>}
+            {reference && <p className="camera-note cctv-attribution">Reference footage by Ishiai · <a href="https://commons.wikimedia.org/wiki/File:Granja.webm" target="_blank" rel="noreferrer">Wikimedia Commons</a> · CC BY-SA 4.0. Handheld camera movement can trigger screening.</p>}
+            {(videoError || recordingError) && <p className="cctv-error entry-error" role="alert">{videoError || recordingError}</p>}
+            {hasPlayer && motionPanel()}
+          </section>
+          {imported && <div className="motion-analysis">
+            <div className="panel-title"><h2>Whole-file scan</h2>
+              <Button variant="outline" className="view-button" disabled={!!videoError}
+                onClick={progress === null ? scanRecording : () => scanner.current?.abort()}>{progress === null ? 'Scan for motion' : 'Cancel scan'}</Button>
+            </div>
+            {progress !== null && <div className="motion-progress" role="status"><progress aria-label="Motion scan progress" value={progress} max={100} />{progress}%</div>}
+            {scanError && <p role="alert" className="entry-error">{scanError}</p>}
+            {scan && <>
+              <p className="motion-meta">{scan.samples} samples · {scan.interval.toFixed(1)}s interval · {scan.events.length} {scan.events.length === 1 ? 'segment' : 'segments'} flagged</p>
+              {scan.events.map(item => <button className="motion-segment" key={item.start} onClick={() => { if (videoPlayer.current) videoPlayer.current.currentTime = item.start }}>
+                <PlayIcon /><time>{clipTime(item.start)}–{clipTime(item.end)}</time><span>{Math.round(item.peak * 100)}% peak frame change</span>
+              </button>)}
+              {!scan.events.length && <p className="empty">No segments crossed the motion threshold.</p>}
+            </>}
+          </div>}
         </div>
-        <p>Compares sampled frames on this device. Camera shake and lighting changes can trigger a result.</p>
-        {progress !== null && <div className="motion-progress" role="status"><progress aria-label="Motion scan progress" value={progress} max={100} />{progress}%</div>}
-        {scanError && <p role="alert" className="entry-error">{scanError}</p>}
-        {scan && <>
-          <p className="motion-meta">{scan.samples} samples · {scan.interval.toFixed(1)}s interval · {scan.events.length} {scan.events.length === 1 ? 'segment' : 'segments'} flagged</p>
-          {scan.events.map(item => <button className="motion-segment" key={item.start} onClick={() => { if (videoPlayer.current) videoPlayer.current.currentTime = item.start }}>
-            <PlayIcon /><time>{clipTime(item.start)}–{clipTime(item.end)}</time><span>{Math.round(item.peak * 100)}% peak frame change</span>
-          </button>)}
-          {!scan.events.length && <p className="empty">No segments crossed the motion threshold.</p>}
-        </>}
+        <section aria-label="Configured channels">
+          <div className="panel-title"><h2>Channels</h2><span className="panel-date">{channels.length} active</span></div>
+          {channels.length ? channels.map(item => <button className="channel-row" key={item.id} aria-pressed={channel?.id === item.id && !cameraStream && !imported} onClick={() => selectChannel(item.id)}>
+            <VideoCameraIcon /><span><strong>{item.name}</strong><small>{labelOf(workspace.houses, item.houseId) || ({ reference: 'Bundled recording', recording: 'Saved recording', url: 'Video URL', device: 'Local camera', none: 'Unassigned' })[item.source]}</small></span>
+          </button>) : <p className="empty">Add a camera channel in workspace settings.</p>}
+          <div className="channel-actions">
+            {cameraStream ? <Button variant="outline" onClick={returnToChannels}>Stop camera</Button> :
+              <Button variant="outline" disabled={cameraPending} onClick={connectCamera}><VideoCameraIcon />{cameraPending ? 'Connecting…' : 'Use local camera'}</Button>}
+            <Button variant="outline" onClick={() => picker.current?.click()}><UploadSimpleIcon /> Import recording</Button>
+            {imported && <Button variant="ghost" onClick={returnToChannels}>Close recording</Button>}
+            {hasPlayer && <Button variant="ghost" aria-pressed={overlay} onClick={() => setOverlay(!overlay)}><CrosshairIcon /> Motion overlay</Button>}
+          </div>
+          {cameraError && <p className="cctv-error entry-error" role="alert">{cameraError}</p>}
+          <input ref={picker} type="file" accept="video/*,.mkv" aria-label="Choose local recording" className="sr-only" tabIndex={-1} onChange={importVideo} />
+        </section>
       </div>
-    </section> : <>
+    </> : <>
       <div className="cctv-metrics">
         <span><strong>{cameras.length.toString().padStart(2, '0')}</strong> cameras</span>
         <span><strong>02:00</strong> archive length</span>
@@ -315,21 +342,15 @@ export function CctvWorkspace({ onOpenRecord }: { onOpenRecord: (reference: stri
       <div className="cctv-grid cctv-stage">
         <div className="cctv-primary">
           <section className="cctv-monitor" aria-label="Camera viewer">
-            <div className="cctv-strip"><VideoCameraIcon /><strong>{camera.id}</strong><span>{camera.label}</span><span className="cctv-strip-end">Synthetic replay</span></div>
+            <div className="cctv-strip"><VideoCameraIcon /><strong>{camera.id}</strong><span>{camera.label}</span><span className="cctv-strip-end">Sample evidence still</span></div>
             <div className="cctv-frame" style={{ backgroundImage: 'url(' + sampleFrame + ')', backgroundPosition: camera.position }}>
-              <video key={camera.id} ref={videoPlayer} src={import.meta.env.BASE_URL + 'cctv/' + camera.replay} autoPlay loop muted playsInline
-                aria-label={camera.label + ' sample video'} onPlaying={() => { setVideoError(''); setPlaying(true) }}
-                onWaiting={() => setPlaying(false)} onPause={() => setPlaying(false)}
-                onError={() => { setPlaying(false); setVideoError('Sample replay unavailable.') }} />
               <span className="cctv-stamp">{cameraTime(cursor)} WAT</span>
               {overlay && active?.box && <div className="detection-box" style={{ left: active.box.x + '%', top: active.box.y + '%', width: active.box.w + '%', height: active.box.h + '%' }}>
                 <span>{active.box.label} <small>Sample</small></span>
               </div>}
-              {liveBox()}
             </div>
             <div className="cctv-transport">
-              <Button variant="ghost" size="icon-sm" aria-label={playing ? 'Pause replay' : 'Play replay'} onClick={togglePlayback}>{playing ? <PauseIcon weight="fill" /> : <PlayIcon weight="fill" />}</Button>
-              <time>{cameraTime(cursor)}</time><span className="cctv-speed">1× replay</span>
+              <time>{cameraTime(cursor)}</time><span className="cctv-speed">Archive cursor</span>
               <Button variant="ghost" className="cctv-overlay-toggle" aria-pressed={overlay} onClick={() => setOverlay(!overlay)}><CrosshairIcon /> Overlays</Button>
             </div>
             <div className="cctv-timeline">
@@ -341,8 +362,6 @@ export function CctvWorkspace({ onOpenRecord }: { onOpenRecord: (reference: stri
               </div>
               <div className="cctv-axis"><span>08:00</span><span>08:30</span><span>09:00</span><span>09:30</span><span>10:00</span></div>
             </div>
-            {videoError && <p className="cctv-error entry-error" role="alert">{videoError}</p>}
-            {motionPanel()}
           </section>
 
           <section aria-label="Motion event log">
@@ -360,13 +379,13 @@ export function CctvWorkspace({ onOpenRecord }: { onOpenRecord: (reference: stri
         </div>
         <div className="cctv-side">
           <section aria-label="Archive cameras" className="cctv-sources">
-            <div className="panel-title"><h2>Camera archive</h2><span className="panel-date">4 channels</span></div>
+            <div className="panel-title"><h2>Camera archive</h2><span className="panel-date">{cameras.length} archival views</span></div>
             {cameras.map(item => <button className="cctv-source" key={item.id} type="button" aria-pressed={cameraId === item.id} onClick={() => chooseCamera(item.id)}>
               <span className="camera-thumb" style={{ backgroundImage: 'url(' + sampleFrame + ')', backgroundPosition: item.position }} />
               <span className="source-copy"><strong>{item.label}</strong><small>{item.id} / {item.location}</small></span>
               <span className="source-indicator" />
             </button>)}
-            <div className="camera-note"><FilmStripIcon /> Synthetic camera loops. Screening runs on the playback frames.</div>
+            <div className="camera-note"><FilmStripIcon /> These generated stills illustrate the sample investigation.</div>
           </section>
 
           <section className="cctv-evidence" aria-label="Evidence review">

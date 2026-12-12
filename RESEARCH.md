@@ -2,7 +2,7 @@
 
 ## Research question
 
-Can timestamped camera evidence and farm records help a reviewer resolve discrepancies faster, with fewer incorrect links, than footage or operating records alone?
+Can timestamped camera evidence, environmental readings, and farm records help a reviewer resolve discrepancies faster, with fewer incorrect links, than footage or operating records alone?
 
 Start with egg collection, hatchery tray transfers, and dispatch loading. Each has a physical action, a place where it can be observed, and a record with its own purpose and granularity. A single dispatch may span several clips, and one tray movement may involve several batches. This makes reconciliation a test of context as well as video recognition.
 
@@ -18,6 +18,7 @@ Start with egg collection, hatchery tray transfers, and dispatch loading. Each h
 | Record | What to keep |
 | --- | --- |
 | Recording segment | Camera and zone, original clip reference, start and end, camera time offset with uncertainty, and missing or unreadable intervals. |
+| Sensor reading | Input ID, observed time and location, measurement, value and unit, collection method, and calibration or quality information when available. |
 | Observation | Event class, source segment, visible details, quantity only when countable, model or rule version, and processing time. |
 | Farm transaction | Reference, business activity, zone, batch or SKU when available, quantity and unit, reported occurrence time, entry time, and sync time. |
 | Candidate link | Observation and transaction references, match window, supporting and conflicting fields, and competing candidates. |
@@ -44,6 +45,6 @@ Report available footage hours by zone, event counts by class, timestamp error, 
 
 ## Current status
 
-- The prototype samples decoded playback frames every 250 ms for synthetic replays, imported recordings, and device cameras. It compares luminance in an 8 × 6 grid and highlights changing regions. The real-time log requires consecutive above-threshold samples. Imported files can also be scanned separately with a whole-frame baseline.
-- The sample review workspace demonstrates a scrubber, event queue, evidence-to-record navigation, and reviewer acknowledgement. The four camera loops animate generated stills. Archive event data and query answers are scripted and remain separate from the measured motion stream.
+- The prototype samples decoded playback frames every 250 ms for recorded and device-camera sources. It compares luminance in an 8 × 6 grid and highlights changing regions. The real-time log requires consecutive above-threshold samples. Imported files can also be scanned separately with a whole-frame baseline.
+- The sample review workspace demonstrates a scrubber, event queue, evidence-to-record navigation, and reviewer acknowledgement. The channel monitor uses credited real reference footage. A separate sample investigation uses generated stills and scripted event data and answers. The sensor registry accepts local manual readings. Automated sensor ingestion and comparisons across sensor data, video, and records remain research work.
 - Next milestone is a manually annotated set of fixed-camera clips and corresponding records. That set can establish the motion-screening and timestamp-matching baselines before adding model-generated labels. Field accuracy, matching performance, and reviewer speed remain unmeasured.
