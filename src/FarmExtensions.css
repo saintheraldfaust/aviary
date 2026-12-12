@@ -1,0 +1,14 @@
+.farm-heading-note { margin-top: 6px; color: var(--muted-ink); font-size: 14px; }
+.farm-summary { display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); margin-bottom: 20px; border-block: 1px solid var(--line); }
+.farm-summary > div { padding: 11px 14px; border-inline-end: 1px solid var(--line); }
+.farm-summary > div:first-child { padding-inline-start: 0; }
+.farm-summary > div:last-child { border: 0; }
+.farm-summary span { display: block; color: var(--muted-ink); font-size: 13px; }
+.farm-summary strong { display: block; font: 600 26px/1.2 var(--display); }
+.farm-dialog { max-width: min(420px, 100% - 30px); max-height: 90vh; overflow: auto; border-radius: 4px; }
+.farm-dialog form { display: grid; gap: 6px; }
+.farm-dialog form label { color: var(--ink); font-weight: 650; }
+.farm-dialog form [data-slot="input"] { font: inherit; }
+.farm-dialog form > button { justify-self: end; margin-top: 5px; }
+.product-catalog { grid-column: 1 / -1; }
+.catalog-controls { display: flex; flex-wrap: wrap; gap: 6px; }

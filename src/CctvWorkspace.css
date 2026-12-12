@@ -1,0 +1,125 @@
+.cctv { --media-bg: #141b18; --media-text: #edf3ed; --mono: ui-monospace, "SFMono-Regular", Consolas, monospace; }
+.cctv-intro { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 17px; }
+.cctv-intro h1 { font: 600 clamp(36px, 3.35vw, 53px)/.98 var(--display); letter-spacing: -.02em; }
+.cctv-intro p { margin-top: 6px; color: var(--muted-ink); font-size: 14px; }
+.cctv-actions { display: flex; align-items: center; gap: 8px; }
+.cctv-metrics { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 0; padding: 9px 0 10px; margin-bottom: 16px; border-block: 1px solid var(--line); }
+.cctv-metrics > span { padding: 0 15px; border-inline-end: 1px solid var(--line); color: var(--muted-ink); font-size: 13px; }
+.cctv-metrics > span:first-child { padding-left: 0; }
+.cctv-metrics strong { margin-right: 3px; color: var(--ink); font: 600 21px/1 var(--display); }
+.cctv-metrics .cctv-demo { margin-left: auto; padding-right: 0; border: 0; white-space: nowrap; }
+.cctv-demo i { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--warning); }
+.cctv-grid { display: grid; grid-template-columns: minmax(0, 1.95fr) minmax(260px, 1fr); gap: 20px; }
+.cctv-stage { margin-bottom: 21px; }
+.cctv-monitor { min-width: 0; border-bottom: 1px solid var(--line); }
+.cctv-strip { display: flex; align-items: center; gap: 8px; height: 33px; padding-inline: 11px; background: var(--media-bg); color: var(--media-text); font-size: 13px; }
+.cctv-strip svg { width: 15px; height: 15px; color: #a9d3b0; }
+.cctv-strip strong, .cctv-stamp, .cctv-transport time, .cctv-axis, .event-row time { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.cctv-strip strong { font-size: 11px; letter-spacing: .02em; }
+.cctv-strip-end { margin-left: auto; color: #c4d2c8; font-size: 12px; }
+.cctv-frame { position: relative; aspect-ratio: 16 / 9; background-color: var(--media-bg); background-size: 200% 200%; background-repeat: no-repeat; overflow: hidden; }
+.cctv-stamp { position: absolute; top: 10px; right: 10px; background: #111914d9; padding: 3px 6px; border-radius: 2px; color: #f1f8f1; font-size: 11px; }
+.detection-box { position: absolute; border: 1px solid #c0f797; box-shadow: 0 0 0 1px #18281770; }
+.detection-box span { display: block; width: max-content; max-width: 165px; background: #d5f2bf; color: #142611; font: 650 12px/1.2 var(--font-sans); padding: 3px 6px; position: absolute; left: -1px; bottom: 100%; }
+.detection-box small { margin-left: 3px; font-size: 11px; }
+.cctv-transport { display: flex; align-items: center; gap: 9px; min-height: 38px; background: var(--paper); padding: 1px 7px; }
+.cctv-transport time { font-size: 12px; font-weight: 650; }
+.cctv-speed { color: var(--muted-ink); font-size: 12px; }
+.cctv-overlay-toggle { margin-left: auto; height: 29px; padding-inline: 6px; color: var(--muted-ink); font-size: 12px; }
+.cctv-overlay-toggle[aria-pressed="true"] { color: var(--green-accent); }
+.cctv-timeline { padding: 12px 11px 7px; background: var(--paper); }
+.cctv-track { position: relative; margin-top: 4px; }
+.cctv-track input { appearance: none; width: 100%; margin: 0; height: 14px; cursor: ew-resize; background: var(--muted); }
+.cctv-track input::-webkit-slider-thumb { appearance: none; height: 20px; width: 3px; background: var(--blue-accent); }
+.cctv-track input::-moz-range-thumb { height: 20px; width: 3px; background: var(--blue-accent); border: 0; border-radius: 0; }
+.timeline-marker { position: absolute; z-index: 1; bottom: 13px; transform: translateX(-50%); width: 7px; height: 14px; border: 1px solid var(--paper); background: var(--green-accent); }
+.timeline-marker.selected { background: var(--blue-accent); }
+.timeline-marker:hover { height: 18px; }
+.cctv-axis { display: flex; justify-content: space-between; gap: 4px; color: var(--muted-ink); font-size: 10px; }
+.cctv-source { display: grid; grid-template-columns: 95px 1fr 10px; align-items: center; width: 100%; padding: 7px 8px 7px 0; border-top: 1px solid var(--soft-line); gap: 10px; text-align: left; }
+.cctv-source[aria-pressed="true"], .cctv-source:hover, .event-row:hover, .event-row[data-current] { background: var(--accent); }
+.camera-thumb { display: block; aspect-ratio: 16 / 9; background-size: 200% 200%; background-color: var(--media-bg); }
+.source-copy strong, .event-row strong { display: block; font-size: 15px; line-height: 1.1; font-weight: 650; }
+.source-copy small, .event-row small { display: block; margin-top: 4px; color: var(--muted-ink); font-size: 12px; }
+.source-indicator { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.cctv-source[aria-pressed="true"] .source-indicator { background: var(--green-accent); }
+.camera-note { display: flex; align-items: center; gap: 5px; padding: 9px 0; border-top: 1px solid var(--line); color: var(--muted-ink); font-size: 13px; }
+.camera-note svg { width: 15px; height: 15px; flex: 0 0 15px; }
+.cctv-panel-title { align-items: center; }
+.cctv-panel-title input { width: min(205px, 57%); height: 29px; background: var(--paper); }
+.cctv-segment { padding-bottom: 6px; }
+.event-row { display: grid; grid-template-columns: 75px 1fr auto; align-items: center; gap: 9px; width: 100%; min-height: 49px; padding: 6px; border-top: 1px solid var(--soft-line); text-align: left; }
+.event-row time { font-size: 11px; color: var(--muted-ink); }
+.event-state { font-size: 12px; font-weight: 650; white-space: nowrap; }
+.event-state.pending { color: var(--warning); }
+.cctv-evidence h3, .cctv-query h3 { margin-bottom: 4px; font-size: 15px; font-weight: 700; }
+.cctv-evidence p { font-size: 14px; line-height: 1.4; }
+.evidence-check { display: flex; align-items: flex-start; gap: 7px; margin: 9px 0; padding: 6px 8px; background: var(--muted); color: var(--muted-ink); font-size: 13px; }
+.evidence-check svg { flex: 0 0 15px; height: 15px; color: var(--warning); margin-top: 2px; }
+.review-button { height: 28px; font-size: 12px; }
+.cctv-query { margin-top: 13px; padding-top: 9px; border-top: 1px solid var(--line); }
+.cctv-query form { display: flex; gap: 5px; align-items: center; }
+.cctv-query input { height: 30px; background: var(--paper); }
+.sample-prompts { display: flex; flex-wrap: wrap; gap: 4px 9px; margin-top: 6px; }
+.sample-prompts button, .cctv-answer button { color: var(--blue-accent); text-align: left; font-size: 12px; font-weight: 650; }
+.sample-prompts button:hover, .cctv-answer button:hover { text-decoration: underline; }
+.cctv-answer > div, .cctv-answer > p { margin-top: 7px; }
+.cctv-answer button { display: flex; align-items: center; gap: 5px; }
+.cctv-answer button svg { width: 13px; height: 13px; }
+.cctv-import video { display: block; width: 100%; max-height: 70vh; background: #000; }
+.cctv-import > p { color: var(--muted-ink); padding-top: 8px; }
+.cctv-import .cctv-strip strong { max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@container (max-width: 780px) {
+  .cctv-grid { grid-template-columns: 1fr; }
+  .cctv-sources { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0 12px; }
+  .cctv-sources .panel-title, .camera-note { grid-column: 1 / -1; }
+}
+@container (max-width: 550px) {
+  .cctv-intro { align-items: flex-start; flex-wrap: wrap; }
+  .cctv-source { grid-template-columns: 65px minmax(0, 1fr); }
+  .source-indicator { display: none; }
+  .cctv-metrics > span { padding-inline: 8px; }
+}
+@container (max-width: 370px) {
+  .cctv-sources { grid-template-columns: 1fr; }
+  .event-row { grid-template-columns: 60px 1fr auto; gap: 5px; }
+}
+.evidence-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.evidence-actions .review-button:last-child:not(:first-child) { color: var(--blue-accent); }
+.motion-analysis { margin-top: 16px; }
+.motion-analysis > p { color: var(--muted-ink); font-size: 14px; }
+.motion-analysis > p.entry-error { color: var(--critical); }
+.motion-analysis > p.motion-meta { margin: 9px 0 4px; font-weight: 650; }
+.motion-progress { display: flex; align-items: center; gap: 8px; margin: 8px 0; font: 12px var(--mono); }
+.motion-progress progress { width: min(300px, 85%); height: 8px; accent-color: var(--blue-accent); }
+.motion-segment { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 35px; text-align: left; border-top: 1px solid var(--soft-line); }
+.motion-segment:hover { background: var(--accent); }
+.motion-segment svg { width: 14px; height: 14px; color: var(--blue-accent); }
+.motion-segment time { font: 12px var(--mono); }
+.motion-segment span { margin-left: auto; color: var(--muted-ink); font-size: 13px; }
+.cctv-primary, .cctv-side { display: grid; align-content: start; gap: 19px; min-width: 0; }
+
+.cctv-frame > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cctv-stamp, .detection-box { z-index: 1; pointer-events: none; }
+.cctv-video-shell { position: relative; width: fit-content; max-width: 100%; margin-inline: auto; }
+.cctv-video-shell video { width: auto; max-width: 100%; }
+.cctv-error { padding: 7px 10px; }
+.live-region { position: absolute; z-index: 2; pointer-events: none; border: 1px solid #ffd884; }
+.live-region > span { position: absolute; bottom: 0; right: 0; padding: 1px 5px; background: #ffd884; color: #322407; font-size: 11px; font-weight: 700; }
+.realtime-screening { display: grid; gap: 5px; padding: 8px 10px; border-top: 1px solid var(--line); background: var(--paper); }
+.cctv-import .realtime-screening { margin: 13px 0; }
+.realtime-heading, .realtime-summary { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
+.realtime-heading > strong { font-size: 14px; font-weight: 650; }
+.realtime-status { color: var(--muted-ink); font-size: 12px; white-space: nowrap; }
+.realtime-status.positive { color: var(--green-accent); }
+.realtime-status > i { display: inline-block; width: 5px; height: 5px; margin-right: 5px; border-radius: 50%; background: currentColor; vertical-align: 2px; }
+.realtime-summary { color: var(--muted-ink); font-size: 12px; }
+.realtime-summary strong { color: var(--ink); margin-left: 3px; }
+.motion-wave { display: grid; grid-template-columns: repeat(32, minmax(0,1fr)); align-items: end; gap: 3px; height: 21px; padding: 0 1px; border-bottom: 1px solid var(--soft-line); }
+.motion-wave > i { display: block; background: var(--green-accent); opacity: .65; }
+.motion-wave > i.elevated { background: var(--warning); opacity: 1; }
+.realtime-events { display: flex; flex-wrap: wrap; gap: 4px 9px; }
+.realtime-events > :is(button, span) { font: 11px var(--mono); color: var(--muted-ink); }
+.realtime-events > button { color: var(--blue-accent); }
+.realtime-events > button:hover { text-decoration: underline; }

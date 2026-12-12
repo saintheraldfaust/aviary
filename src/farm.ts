@@ -8,11 +8,15 @@ export const dateRanges = [
 export const snapshot = '2026-12-12'
 
 export const batches = [
-  { id: 'FLK-2401', house: 'House A', breed: 'Lohmann Brown', birds: 4860, age: 34, target: 4300, output: 4425, feed: 2790, status: 'On target' },
-  { id: 'FLK-2402', house: 'House B', breed: 'ISA Brown', birds: 4230, age: 31, target: 3700, output: 3810, feed: 2150, status: 'On target' },
-  { id: 'FLK-2403', house: 'House C', breed: 'Hy-Line Brown', birds: 3560, age: 29, target: 3100, output: 2925, feed: 620, status: 'Watch' },
-  { id: 'FLK-2404', house: 'House D', breed: 'Lohmann Brown', birds: 2190, age: 25, target: 1800, output: 1680, feed: 1680, status: 'On target' },
+  { id: 'FLK-2401', house: 'House A', species: 'Chicken', reorderPoint: 1000, breed: 'Lohmann Brown', birds: 4860, age: 34, target: 4300, output: 4425, feed: 2790, status: 'On target' },
+  { id: 'FLK-2402', house: 'House B', species: 'Chicken', reorderPoint: 1000, breed: 'ISA Brown', birds: 4230, age: 31, target: 3700, output: 3810, feed: 2150, status: 'On target' },
+  { id: 'FLK-2403', house: 'House C', species: 'Chicken', reorderPoint: 1000, breed: 'Hy-Line Brown', birds: 3560, age: 29, target: 3100, output: 2925, feed: 620, status: 'Watch' },
+  { id: 'FLK-2404', house: 'House D', species: 'Chicken', reorderPoint: 1000, breed: 'Lohmann Brown', birds: 2190, age: 25, target: 1800, output: 1680, feed: 1680, status: 'On target' },
+  { id: 'FLK-2405', house: 'House E', species: 'Turkey', reorderPoint: 400, breed: 'Broad Breasted Bronze', birds: 520, age: 32, target: 170, output: 157, feed: 910, status: 'On target' },
+  { id: 'FLK-2406', house: 'House F', species: 'Quail', reorderPoint: 160, breed: 'Japanese Coturnix', birds: 960, age: 18, target: 740, output: 762, feed: 330, status: 'On target' },
 ]
+
+export const speciesOptions = [...new Set(batches.map(batch => batch.species))]
 
 export const exceptions = [
   { id: 'EXC-1042', title: 'Feed below reorder point', house: 'House C', detail: '620 kg remaining · 1,000 kg reorder point', time: '08:46', severity: 'Critical', action: 'Confirm the physical quantity and review the feed supplier’s next delivery date.' },
@@ -40,15 +44,15 @@ const dailyFactors = [0.87, 0.96, 0.92, 1.02, 0.95, 1.015, 1]
 const revenueFactors = [0.81, 0.93, 0.83, 1.03, 0.91, 0.97, 1]
 const dailyMortality = [3, 1, 4, 3, 2, 3, 8]
 
-export function dailyRecords(house: string, days: number, collections: Collection[], offset = 0) {
+export function dailyRecords(house: string, days: number, collections: Collection[], offset = 0, species = 'All species') {
   return Array.from({ length: days }, (_, index) => {
     const daysAgo = days - 1 - index + offset
     const date = new Date(snapshot + 'T00:00:00Z')
     date.setUTCDate(date.getUTCDate() - daysAgo)
     const key = date.toISOString().slice(0, 10)
     const factorIndex = 6 - daysAgo % 7
-    const selected = batches.filter(batch => house === 'All houses' || batch.house === house)
-    const additions = collections.filter(entry => entry.date === key && (house === 'All houses' || entry.house === house))
+    const selected = batches.filter(batch => (house === 'All houses' || batch.house === house) && (species === 'All species' || batch.species === species))
+    const additions = collections.filter(entry => entry.date === key && selected.some(batch => batch.house === entry.house))
     const history = Math.max(0.77, 1 - Math.floor(daysAgo / 7) * 0.032)
     return {
       date: key,

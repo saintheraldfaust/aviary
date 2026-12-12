@@ -21,7 +21,7 @@ export function RecordInspector({ record, collections, onClose }: {
       <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close record inspector"><XIcon /></Button>
     </div>
     <h2 id="inspector-title" ref={heading} tabIndex={-1}>{record.kind === 'batch' ? item.id : record.item.title}</h2>
-    <p className="inspector-meta">{record.kind === 'batch' ? item.house + ' / ' + record.item.breed : item.id + ' / ' + item.house}</p>
+    <p className="inspector-meta">{record.kind === 'batch' ? item.house + ' / ' + record.item.species + ' / ' + record.item.breed : item.id + ' / ' + item.house}</p>
     {record.kind === 'batch' && <dl className="summary-list">
       <div><dt>Age</dt><dd>{record.item.age} weeks</dd></div>
       <div><dt>Live birds</dt><dd>{number(record.item.birds)}</dd></div>

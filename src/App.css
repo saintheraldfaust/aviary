@@ -391,3 +391,5 @@ main { padding: 22px 30px 0; max-width: 1800px; margin-inline: auto; }
 }
 
 .panel [data-inspected="true"] { background-color: var(--accent); }
+.sidebar nav { min-height: 0; overflow-y: auto; }
+.sidebar-bottom { flex-shrink: 0; }

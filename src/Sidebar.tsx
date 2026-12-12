@@ -1,18 +1,18 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import {
   EggIcon as Egg, HeartbeatIcon as HeartPulse, SquaresFourIcon as LayoutDashboard, ListChecksIcon as ListChecks,
-  SidebarSimpleIcon, ShieldCheckIcon as ShieldCheck, ShoppingCartIcon as ShoppingCart,
+  EggCrackIcon, SidebarSimpleIcon, VideoCameraIcon, ShieldCheckIcon as ShieldCheck, ShoppingCartIcon as ShoppingCart,
   WalletIcon as Wallet, WarehouseIcon as Warehouse, GrainsIcon as Wheat,
 } from '@phosphor-icons/react/ssr'
 
 const navigation = [
   { group: 'Farm operations', items: [
     { name: 'Overview', icon: LayoutDashboard }, { name: 'Flock & houses', icon: Warehouse },
-    { name: 'Egg production', icon: Egg }, { name: 'Feed & inventory', icon: Wheat }, { name: 'Flock health', icon: HeartPulse },
+    { name: 'Egg production', icon: Egg }, { name: 'Hatchery', icon: EggCrackIcon }, { name: 'Feed & inventory', icon: Wheat }, { name: 'Flock health', icon: HeartPulse },
   ] },
   { group: 'Business', items: [
     { name: 'Sales & dispatch', icon: ShoppingCart }, { name: 'Finance', icon: Wallet },
-    { name: 'Reconciliation', icon: ListChecks }, { name: 'Staff activity', icon: ShieldCheck },
+    { name: 'Reconciliation', icon: ListChecks }, { name: 'CCTV intelligence', icon: VideoCameraIcon }, { name: 'Staff activity', icon: ShieldCheck },
   ] },
 ]
 
