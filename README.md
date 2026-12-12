@@ -1,8 +1,6 @@
 # Aviary Telemetry
 
-Aviary is a research prototype for reconciling poultry operations with camera evidence. It asks whether a reviewer can trace a recorded collection, hatchery transfer, or dispatch back to the relevant camera and time window, then see where the footage and records agree or require follow-up.
-
-For example, a camera may show crates approaching a van. The footage can locate the loading activity in time, while the dispatch record supplies the product, quantity, and destination. The reviewer needs both sources and enough context to tell whether they refer to the same event.
+A research prototype that links poultry farm footage to operational records for oversight and accountability.
 
 ![CCTV review workspace showing moving sample footage, real-time motion screening, and evidence review](screenshots/cctv-review.png)
 
