@@ -1,7 +1,4 @@
 .cctv { --media-bg: #141b18; --media-text: #edf3ed; --mono: ui-monospace, "SFMono-Regular", Consolas, monospace; }
-.cctv-intro { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 17px; }
-.cctv-intro h1 { font: 600 clamp(36px, 3.35vw, 53px)/.98 var(--display); letter-spacing: -.02em; }
-.cctv-intro p { margin-top: 6px; color: var(--muted-ink); font-size: 14px; }
 .cctv-actions { display: flex; align-items: center; gap: 8px; }
 .cctv-metrics { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 0; padding: 9px 0 10px; margin-bottom: 16px; border-block: 1px solid var(--line); }
 .cctv-metrics > span { padding: 0 15px; border-inline-end: 1px solid var(--line); color: var(--muted-ink); font-size: 13px; }
@@ -76,7 +73,6 @@
   .cctv-sources .panel-title, .camera-note { grid-column: 1 / -1; }
 }
 @container (max-width: 550px) {
-  .cctv-intro { align-items: flex-start; flex-wrap: wrap; }
   .cctv-source { grid-template-columns: 65px minmax(0, 1fr); }
   .source-indicator { display: none; }
   .cctv-metrics > span { padding-inline: 8px; }
@@ -116,9 +112,27 @@
 .realtime-status > i { display: inline-block; width: 5px; height: 5px; margin-right: 5px; border-radius: 50%; background: currentColor; vertical-align: 2px; }
 .realtime-summary { color: var(--muted-ink); font-size: 12px; }
 .realtime-summary strong { color: var(--ink); margin-left: 3px; }
-.motion-wave { display: grid; grid-template-columns: repeat(32, minmax(0,1fr)); align-items: end; gap: 3px; height: 21px; padding: 0 1px; border-bottom: 1px solid var(--soft-line); }
-.motion-wave > i { display: block; background: var(--green-accent); opacity: .65; }
-.motion-wave > i.elevated { background: var(--warning); opacity: 1; }
+.realtime-summary > span:last-child { white-space: nowrap; }
+.motion-sample-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
+.motion-sample-copy time { color: var(--blue-accent); font: 11px var(--mono); }
+.motion-waveform { position: relative; cursor: crosshair; }
+.motion-waveform:has(input:focus-visible) { outline: 2px solid var(--blue-accent); outline-offset: 2px; }
+.motion-wave-scrubber { position: absolute; inset-block: 0; right: 0; height: 100%; margin: 0; opacity: 0; cursor: crosshair; }
+.motion-wave {
+  --motion-low: #7651ce;
+  --motion-high: #d31382;
+  display: grid;
+  grid-template-columns: repeat(32, minmax(0, 1fr));
+  align-items: end;
+  gap: 3px;
+  height: 21px;
+  padding: 0 1px;
+  border-bottom: 1px solid var(--soft-line);
+}
+.dark .motion-wave { --motion-low: #a68aff; --motion-high: #ff4cab; }
+.motion-wave > i { display: block; background: var(--motion-low); }
+.motion-wave > i.elevated { background: var(--motion-high); }
+.motion-wave > i[data-inspected] { outline: 1px solid var(--ink); outline-offset: 1px; }
 .realtime-events { display: flex; flex-wrap: wrap; gap: 4px 9px; }
 .realtime-events > :is(button, span) { font: 11px var(--mono); color: var(--muted-ink); }
 .realtime-events > button { color: var(--blue-accent); }
@@ -136,3 +150,19 @@
 .channel-actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
 .cctv-attribution { padding-inline: 10px; display: block; }
 .cctv-attribution a { color: var(--blue-accent); text-decoration: underline; }
+
+.chicken-tags { position: absolute; inset: 0; height: 100%; width: 100%; pointer-events: none; z-index: 2; }
+.cctv-playback:is(:hover, :focus-within) .chicken-tags { clip-path: inset(0 0 42px); }
+.chicken-vision-panel { margin-top: 20px; }
+.chicken-vision-title { align-items: center; }
+.chicken-readout { display: flex; align-items: baseline; justify-content: space-between; gap: 7px; padding: 2px 0 9px; border-bottom: 1px solid var(--line); color: var(--muted-ink); font-size: 14px; }
+.chicken-readout strong { color: var(--green-accent); font: 600 36px/1 var(--display); margin-right: 5px; }
+.chicken-readout small { white-space: nowrap; font: 11px var(--mono); }
+.chicken-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 9px 0; }
+.chicken-controls button { height: 32px; font-size: 13px; }
+.chicken-tag-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.chicken-tag-toggle input { accent-color: var(--blue-accent); }
+.chicken-tag-toggle:has(input:disabled) { color: var(--muted-ink); }
+.chicken-settings { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 5px 10px; font-size: 13px; }
+.chicken-settings select { padding: 4px 5px; background: var(--paper); border: 1px solid var(--line); border-radius: 3px; }
+.chicken-note { margin-top: 7px; color: var(--muted-ink); font-size: 12px; }

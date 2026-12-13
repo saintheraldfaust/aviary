@@ -19,10 +19,9 @@ import { Sidebar } from './Sidebar'
 import { QuickSearch, type SearchItem } from './QuickSearch'
 import { RecordInspector, type RecordSelection } from './RecordInspector'
 import { SavedViews, type View } from './SavedViews'
-import { CctvWorkspace } from './CctvWorkspace'
+import { MonitoringWorkspace } from './MonitoringWorkspace'
 import { Hatchery, ProductCatalog } from './FarmExtensions'
 import { WorkspaceSettings } from './WorkspaceSettings'
-import { SensorWorkspace } from './SensorWorkspace'
 import { labelOf, projectBatches, readWorkspace, workspaceKey, type Workspace } from './workspace'
 import './App.css'
 
@@ -374,8 +373,7 @@ function App() {
       </header>
       <main>
         {page === 'Workspace settings' ? <WorkspaceSettings data={workspace} onSave={saveWorkspace} initialSection={settingsSection} /> :
-          page === 'Sensor telemetry' ? <SensorWorkspace data={workspace} onSettings={() => openSettings('sensors')} /> :
-          page === 'CCTV intelligence' ? <CctvWorkspace workspace={workspace} onOpenRecord={openCctvRecord} onSettings={() => openSettings('channels')} /> :
+          page === 'Monitoring' ? <MonitoringWorkspace workspace={workspace} onOpenRecord={openCctvRecord} onSettings={openSettings} /> :
           page === 'Hatchery' ? <Hatchery workspace={workspace} highlighted={highlightedHatch} /> : <>
         <div className="page-heading"><h1>{page === 'Overview' ? 'Operations overview' : page}</h1><Button className="new-button" disabled={!visibleBatches.length} onClick={openEntry}><Plus /> Record collection</Button></div>
         <div className="filters">

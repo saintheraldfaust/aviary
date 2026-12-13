@@ -1,0 +1,72 @@
+.monitor-heading { margin-bottom: 13px; }
+.monitor-views {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  min-height: 34px;
+  border-bottom: 1px solid var(--line);
+}
+.monitor-views button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  margin-bottom: -1px;
+  padding-inline: 5px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted-ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+.monitor-views button:hover { color: var(--ink); }
+.monitor-views button[aria-pressed="true"] { border-color: var(--blue-accent); color: var(--blue-accent); }
+.monitor-views svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.monitor-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 14px; margin: 13px 0; }
+.monitor-toolbar h2 { font: 600 25px/1.04 var(--display); letter-spacing: -.012em; }
+.monitor-toolbar p { margin-top: 3px; color: var(--muted-ink); font-size: 13px; }
+.monitor-side { gap: 14px; }
+.sensor-rail dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: auto; max-height: 172px; border-bottom: 1px solid var(--line); margin: 0; }
+.sensor-rail dl > div { padding: 7px 9px; border-top: 1px solid var(--soft-line); }
+.sensor-rail dl > div:nth-child(even) { border-left: 1px solid var(--soft-line); }
+.sensor-rail dt { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; column-gap: 7px; font-size: 13px; font-weight: 650; }
+.sensor-rail small { color: var(--muted-ink); font-size: 11px; font-weight: 450; }
+.sensor-rail dd { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 4px; margin: 2px 0 0; font-size: 12px; }
+.sensor-rail dd > strong { color: var(--green-accent); font: 600 23px/1 var(--display); }
+.sensor-rail dd > small { margin-inline-start: auto; }
+.sensor-rail .link-button { height: 29px; margin-top: 3px; padding-inline: 0; }
+.sensor-rail .link-button svg { width: 13px; height: 13px; }
+
+.monitor-sensors { gap: 15px; }
+.monitor-sensors .monitor-toolbar { margin-bottom: 0; }
+.sensor-controls, .sensor-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px 13px; }
+.sensor-filters { color: var(--muted-ink); font-size: 13px; }
+.sensor-filters select { max-width: 175px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 3px; color: var(--ink); background: var(--paper); }
+.sensor-plots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-top-color: var(--ink); background: var(--paper); }
+.sensor-plots.single-sensor { grid-template-columns: 1fr; }
+.sensor-chart { min-width: 0; padding: 10px 12px 8px; border-inline-end: 1px solid var(--line); }
+.sensor-chart:last-child { border-inline-end: 0; }
+.sensor-chart-heading, .sensor-range { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 4px; }
+.sensor-chart-heading h3 { font-size: 14px; font-weight: 650; }
+.sensor-chart-heading span, .sensor-range { color: var(--muted-ink); font-size: 12px; }
+.sensor-current { color: var(--muted-ink); font-size: 13px; }
+.sensor-current strong { color: var(--blue-accent); font: 600 33px/1.12 var(--display); }
+.sensor-chart:nth-child(even) .sensor-current strong { color: var(--green-accent); }
+.sensor-plot, .sensor-plot-empty { width: 100%; height: 106px; }
+.sensor-plot-empty { display: grid; place-items: center; color: var(--muted-ink); font-size: 13px; }
+.single-sensor .sensor-plot, .single-sensor .sensor-plot-empty { height: 180px; }
+.sensor-range { padding-top: 4px; border-top: 1px solid var(--soft-line); }
+.sensor-tables { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 17px; align-items: start; }
+.sensor-logs { max-height: 300px; overflow: auto; }
+.sensor-logs thead { position: sticky; top: 0; z-index: 1; }
+.sensor-logs td:first-child { font-variant-numeric: tabular-nums; }
+@container (max-width: 940px) {
+  .sensor-plots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sensor-chart:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .sensor-chart:nth-child(even) { border-inline-end: 0; }
+  .sensor-tables { grid-template-columns: 1fr; }
+}
+@container (max-width: 500px) {
+  .monitor-views { gap: 8px; }
+  .sensor-chart { padding-inline: 7px; }
+}

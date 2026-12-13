@@ -1,7 +1,7 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import {
   EggIcon as Egg, HeartbeatIcon as HeartPulse, SquaresFourIcon as LayoutDashboard, ListChecksIcon as ListChecks,
-  EggCrackIcon, GearSixIcon, PulseIcon, SidebarSimpleIcon, VideoCameraIcon, ShieldCheckIcon as ShieldCheck, ShoppingCartIcon as ShoppingCart,
+  EggCrackIcon, GearSixIcon, PulseIcon, SidebarSimpleIcon, ShieldCheckIcon as ShieldCheck, ShoppingCartIcon as ShoppingCart,
   WalletIcon as Wallet, WarehouseIcon as Warehouse, GrainsIcon as Wheat,
 } from '@phosphor-icons/react/ssr'
 
@@ -12,7 +12,7 @@ const navigation = [
   ] },
   { group: 'Business', items: [
     { name: 'Sales & dispatch', icon: ShoppingCart }, { name: 'Finance', icon: Wallet },
-    { name: 'Reconciliation', icon: ListChecks }, { name: 'CCTV intelligence', icon: VideoCameraIcon }, { name: 'Sensor telemetry', icon: PulseIcon }, { name: 'Staff activity', icon: ShieldCheck }, { name: 'Workspace settings', icon: GearSixIcon },
+    { name: 'Reconciliation', icon: ListChecks }, { name: 'Monitoring', icon: PulseIcon }, { name: 'Staff activity', icon: ShieldCheck }, { name: 'Workspace settings', icon: GearSixIcon },
   ] },
 ]
 

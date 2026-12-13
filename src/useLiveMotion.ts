@@ -3,9 +3,11 @@ import { createMotionSampler, type MotionRegion } from './motion'
 
 type LiveEvent = { id: number; start: number; end: number; peak: number }
 type MotionStatus = 'waiting' | 'screening' | 'paused' | 'unavailable'
-type LiveMotion = { status: MotionStatus; sampled: number; region?: MotionRegion; levels: number[]; events: LiveEvent[] }
+export type MotionSample = { number: number; time: number; change: number; peak: number }
+type LiveMotion = { status: MotionStatus; sampled: number; region?: MotionRegion; samples: MotionSample[]; events: LiveEvent[] }
 
-const initial: LiveMotion = { status: 'waiting', sampled: 0, levels: [], events: [] }
+export const motionWindow = 32
+const initial: LiveMotion = { status: 'waiting', sampled: 0, samples: [], events: [] }
 const cadence = 250
 
 export function useLiveMotion(player: RefObject<HTMLVideoElement | null>, source: string) {
@@ -55,7 +57,7 @@ export function useLiveMotion(player: RefObject<HTMLVideoElement | null>, source
         openEvent = undefined
       }
       try {
-        const { peakTile, region } = sampler.sample(video)
+        const { change, peakTile, region } = sampler.sample(video)
         let events = motion.events
         if (region) {
           if (openEvent) {
@@ -74,7 +76,10 @@ export function useLiveMotion(player: RefObject<HTMLVideoElement | null>, source
         }
         lastTime = seconds
         lastTick = now
-        update({ status: 'screening', sampled: motion.sampled + 1, levels: [...motion.levels.slice(-31), peakTile], events, region: openEvent ? region : undefined })
+        const sampled = motion.sampled + 1
+        const current = { number: sampled, time: seconds, change, peak: peakTile }
+        const samples = gap ? [current] : [...motion.samples.slice(-(motionWindow - 1)), current]
+        update({ status: 'screening', sampled, samples, events, region: openEvent ? region : undefined })
       } catch { stop('unavailable') }
     }
 
@@ -92,7 +97,7 @@ export function useLiveMotion(player: RefObject<HTMLVideoElement | null>, source
       openEvent = undefined
       lastTime = undefined
       lastTick = undefined
-      if (motion.region) update({ ...motion, region: undefined })
+      update({ ...motion, region: undefined, samples: [] })
     }
     const error = () => stop('unavailable')
     video.addEventListener('playing', start)
